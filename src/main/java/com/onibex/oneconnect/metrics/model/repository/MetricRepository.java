@@ -12,9 +12,12 @@ package com.onibex.oneconnect.metrics.model.repository;
 import com.onibex.oneconnect.metrics.model.entity.Metric;
 import com.onibex.oneconnect.metrics.model.entity.MetricId;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.rest.core.annotation.RestResource;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
 import java.util.List;
@@ -24,6 +27,40 @@ public interface MetricRepository extends JpaRepository<Metric, MetricId> {
     Metric findMetricByWorkspaceIdAndCreatedDate(
             @Param("workspaceId")String workspaceId,
             @Param("createdDate")String createdDate);
+
+    /**
+     * Adds a report to the daily row of a workspace in one atomic statement, so concurrent
+     * reports cannot overwrite each other (before, the service read the row, added in Java and
+     * saved it, and two requests at the same time lost an update or failed with error 1020).
+     * Same rules as before: requests, processed_data and api_error_rate are added;
+     * apis_avg_latency is added only if the new total of requests is at least 1;
+     * last_update_ts takes the value of the report.
+     * apis_avg_latency must stay the first assignment, so it still sees the old requests.
+     * Not exported by Spring Data REST: it writes.
+     */
+    @RestResource(exported = false)
+    @Modifying
+    @Transactional
+    @Query(value = "INSERT INTO metric (workspace_id, created_date, requests, processed_data, " +
+            "api_error_rate, apis_avg_latency, last_update_ts) " +
+            "VALUES (:workspaceId, :createdDate, :requests, :processedData, " +
+            ":apiErrorRate, :apisAvgLatency, :lastUpdateTs) " +
+            "ON DUPLICATE KEY UPDATE " +
+            "apis_avg_latency = IF(requests + VALUES(requests) >= 1, " +
+            "apis_avg_latency + VALUES(apis_avg_latency), apis_avg_latency), " +
+            "requests = requests + VALUES(requests), " +
+            "processed_data = processed_data + VALUES(processed_data), " +
+            "api_error_rate = api_error_rate + VALUES(api_error_rate), " +
+            "last_update_ts = VALUES(last_update_ts)",
+            nativeQuery = true)
+    int upsertAddingMetric(
+            @Param("workspaceId") String workspaceId,
+            @Param("createdDate") String createdDate,
+            @Param("requests") Long requests,
+            @Param("processedData") Long processedData,
+            @Param("apiErrorRate") Long apiErrorRate,
+            @Param("apisAvgLatency") Long apisAvgLatency,
+            @Param("lastUpdateTs") Date lastUpdateTs);
 
 
     interface DashboardMetricsProjection {
