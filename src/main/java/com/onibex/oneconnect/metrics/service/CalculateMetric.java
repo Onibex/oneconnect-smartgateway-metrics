@@ -120,32 +120,11 @@ public class CalculateMetric {
         return dashboardMetrics;
     }
 
+    // The sums are done by the database in one statement (see MetricRepository.upsertAddingMetric).
     public void upsertMetrics(Metric metric){
-        Metric metricDB = metricRepository
-                .findMetricByWorkspaceIdAndCreatedDate(metric.getWorkspaceId(),
-                        metric.getCreatedDate());
-
-        if(metricDB!=null){
-            long requests= metricDB.getRequests()+metric.getRequests();
-            long processed = metricDB.getProcessedData()
-                    +metric.getProcessedData();
-            long errors = metricDB.getApiErrorRate()
-                    +metric.getApiErrorRate();
-
-            metric.setRequests(requests);
-            metric.setProcessedData(processed);
-            metric.setApiErrorRate(errors);
-
-            long latency = metricDB.getApisAvgLatency();
-            if(metric.getRequests()>=1){
-                //cambio... no realizar divisiones
-                //latency = (metricDB.getApisAvgLatency()+ metric.getApisAvgLatency())/2;
-                latency = (metricDB.getApisAvgLatency()+metric.getApisAvgLatency());
-            }
-            metric.setApisAvgLatency(latency);
-        }
-
-        metricRepository.save(metric);
+        metricRepository.upsertAddingMetric(metric.getWorkspaceId(), metric.getCreatedDate(),
+                metric.getRequests(), metric.getProcessedData(), metric.getApiErrorRate(),
+                metric.getApisAvgLatency(), metric.getLastUpdateTs());
     }
 
     public void upsertMetricsList(List<Metric> metricList){
@@ -159,22 +138,12 @@ public class CalculateMetric {
             upsertTopicMetrics(topicMetric);
         }
     }
+    // The sums are done by the database in one statement (see TopicMetricRepository.upsertAddingTopicMetric).
     public void upsertTopicMetrics(TopicMetric topicMetric){
-        List<TopicMetric> topicMetricDBList = topicMetricRepository
-                .findByWorkspaceIdAndCreatedDateAndTopicNameEquals(topicMetric.getWorkspaceId(),
-                        topicMetric.getCreatedDate(),
-                        topicMetric.getTopicName());
-
-        if(topicMetricDBList!=null && !topicMetricDBList.isEmpty()){
-            long processed = topicMetricDBList.get(0).getMessageProcessed()
-                    +topicMetric.getMessageProcessed();
-            long errors = topicMetricDBList.get(0).getMessageErrors()
-                    +topicMetric.getMessageErrors();
-            topicMetric.setMessageProcessed(processed);
-            topicMetric.setMessageErrors(errors);
-        }
-
-        topicMetricRepository.save(topicMetric);
+        topicMetricRepository.upsertAddingTopicMetric(topicMetric.getWorkspaceId(),
+                topicMetric.getCreatedDate(), topicMetric.getTopicName(),
+                topicMetric.getMessageProcessed(), topicMetric.getMessageErrors(),
+                topicMetric.getLastUpdateDateTs());
     }
     private void populateDashboardMetric(DashboardMetrics dashboardMetrics, final Metric metric){
         dashboardMetrics.setRequests(metric.getRequests());
@@ -326,43 +295,13 @@ public class CalculateMetric {
         return dashboardMetrics;
     }
 
+    // Same as upsertMetrics(Metric), but last_update_ts is the time of the server, as before.
+    // No "synchronized": it released the lock before the commit, so it did not prevent the race.
     @Transactional
-    public synchronized void upsertMetrics(ProducerMetric metric){
-        Metric metricDB = metricRepository
-                .findMetricByWorkspaceIdAndCreatedDate(metric.getWorkspaceId(),
-                        metric.getCreatedDate());
-
-        if(metricDB!=null){
-            long requests= metricDB.getRequests()+metric.getRequests();
-            long processed = metricDB.getProcessedData()
-                    +metric.getProcessedData();
-            long errors = metricDB.getApiErrorRate()
-                    +metric.getApiErrorRate();
-
-            metric.setRequests(requests);
-            metric.setProcessedData(processed);
-            metric.setApiErrorRate(errors);
-
-            long latency = metricDB.getApisAvgLatency();
-            if(metric.getRequests()>=1){
-                //cambio... no realizar divisiones
-                //latency = (metricDB.getApisAvgLatency()+ metric.getApisAvgLatency())/2;
-                latency = (metricDB.getApisAvgLatency()+metric.getApisAvgLatency());
-            }
-            metric.setApisAvgLatency(latency);
-        }
-
-        Metric metricDBPersist = new Metric();
-        metricDBPersist.setWorkspaceId(metric.getWorkspaceId());
-        metricDBPersist.setCreatedDate(metric.getCreatedDate());
-        metricDBPersist.setRequests(metric.getRequests());
-        metricDBPersist.setProcessedData(metric.getProcessedData());
-        metricDBPersist.setApiErrorRate(metric.getApiErrorRate());
-        metricDBPersist.setApisAvgLatency(metric.getApisAvgLatency());
-
-        metricDBPersist.setLastUpdateTs(new Date());
-
-        metricRepository.saveAndFlush(metricDBPersist);
+    public void upsertMetrics(ProducerMetric metric){
+        metricRepository.upsertAddingMetric(metric.getWorkspaceId(), metric.getCreatedDate(),
+                metric.getRequests(), metric.getProcessedData(), metric.getApiErrorRate(),
+                metric.getApisAvgLatency(), new Date());
     }
 
 

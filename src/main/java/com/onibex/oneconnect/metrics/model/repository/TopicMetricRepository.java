@@ -10,10 +10,13 @@
 package com.onibex.oneconnect.metrics.model.repository;
 
 import com.onibex.oneconnect.metrics.model.entity.TopicMetric;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.rest.core.annotation.RestResource;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
 import java.util.List;
@@ -26,6 +29,33 @@ public interface TopicMetricRepository extends CrudRepository<TopicMetric, Integ
     List<TopicMetric> findByWorkspaceIdAndCreatedDateEquals(String workspace, String createdDate);
 
     List<TopicMetric> findByWorkspaceIdAndCreatedDateAndTopicNameEquals(String workspace, String createdDate, String topicName);
+
+    /**
+     * Adds a report to the daily row of a topic in one atomic statement, so concurrent reports
+     * cannot overwrite each other (same race as in MetricRepository.upsertAddingMetric).
+     * Same rules as before: message_processed and message_errors are added;
+     * last_update_ts takes the value of the report.
+     * Not exported by Spring Data REST: it writes.
+     */
+    @RestResource(exported = false)
+    @Modifying
+    @Transactional
+    @Query(value = "INSERT INTO topic_metric (workspace_id, created_date, topic_name, " +
+            "message_processed, message_errors, last_update_ts) " +
+            "VALUES (:workspaceId, :createdDate, :topicName, " +
+            ":messageProcessed, :messageErrors, :lastUpdateTs) " +
+            "ON DUPLICATE KEY UPDATE " +
+            "message_processed = message_processed + VALUES(message_processed), " +
+            "message_errors = message_errors + VALUES(message_errors), " +
+            "last_update_ts = VALUES(last_update_ts)",
+            nativeQuery = true)
+    int upsertAddingTopicMetric(
+            @Param("workspaceId") String workspaceId,
+            @Param("createdDate") String createdDate,
+            @Param("topicName") String topicName,
+            @Param("messageProcessed") Long messageProcessed,
+            @Param("messageErrors") Long messageErrors,
+            @Param("lastUpdateTs") Date lastUpdateTs);
 
     interface DashboardTopicMetricProjection{
         String getTopicName();
