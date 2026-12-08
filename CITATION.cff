@@ -14,7 +14,7 @@ license-url: "https://polyformproject.org/licenses/strict/1.0.0"
 version: "1.2.0"
 date-released: "2026-12-01"
 url: "https://onibex.com"
-repository-code: "https://github.com/onibex/oneconnect-metrics"
+repository-code: "https://github.com/Onibex/oneconnect-smartgateway-metrics"
 keywords:
   - metrics
   - observability

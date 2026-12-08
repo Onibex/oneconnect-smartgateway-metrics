@@ -6,17 +6,17 @@ Part of the Onibex OneConnect platform. Stack: Java, Spring Boot, MariaDB.
 
 ## Licensing
 
-- [LICENSE.md](https://github.com/onibex/oneconnect-metrics/blob/main/LICENSE.md): dual PolyForm Strict 1.0.0 / Free Trial 1.0.0 (source-available; not open source)
-- [COMMERCIAL-LICENSE.md](https://github.com/onibex/oneconnect-metrics/blob/main/COMMERCIAL-LICENSE.md): commercial license — contact@onibex.com
-- [THIRD-PARTY-NOTICES.md](https://github.com/onibex/oneconnect-metrics/blob/main/THIRD-PARTY-NOTICES.md): third-party dependency licenses
+- [LICENSE.md](https://github.com/Onibex/oneconnect-smartgateway-metrics/blob/main/LICENSE.md): dual PolyForm Strict 1.0.0 / Free Trial 1.0.0 (source-available; not open source)
+- [COMMERCIAL-LICENSE.md](https://github.com/Onibex/oneconnect-smartgateway-metrics/blob/main/COMMERCIAL-LICENSE.md): commercial license — contact@onibex.com
+- [THIRD-PARTY-NOTICES.md](https://github.com/Onibex/oneconnect-smartgateway-metrics/blob/main/THIRD-PARTY-NOTICES.md): third-party dependency licenses
 
 ## Documentation
 
-- [README.md](https://github.com/onibex/oneconnect-metrics/blob/main/README.md): overview and tech stack
+- [README.md](https://github.com/Onibex/oneconnect-smartgateway-metrics/blob/main/README.md): overview and tech stack
 
 ## Optional
 
-- Repository: https://github.com/onibex/oneconnect-metrics
+- Repository: https://github.com/Onibex/oneconnect-smartgateway-metrics
 - OneConnect docs: https://github.com/onibex/oneconnect-docs
 - Onibex, LLC: https://onibex.com
 - PolyForm licenses: https://polyformproject.org/
